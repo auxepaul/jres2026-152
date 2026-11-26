@@ -72,6 +72,8 @@ COPY ./etc/httpd/conf.d /etc/httpd/conf.d
 
 COPY ./etc/pki/tls/ /etc/pki/tls/
 
+COPY ./etc/pki/tls/certs/formation.lab_CA.pem /etc/pki/ca-trust/source/anchors/formation.lab_CA.pem
+
 RUN echo "include /usr/share/nano/xml.nanorc" > /root/.nanorc && \
     ln -sf /usr/share/zoneinfo/$TZ /etc/localtime
 
