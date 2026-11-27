@@ -63,6 +63,7 @@ RUN mkdir -p /tmp/shibboleth && cd /tmp/shibboleth && \
 
 # Setup IdP
 COPY ./opt/shibboleth-idp/conf /opt/shibboleth-idp/conf
+COPY ./opt/shibboleth-idp/edit-webapp /opt/shibboleth-idp/edit-webapp
 RUN chown -R tomcat:tomcat /opt/shibboleth-idp
 
 RUN cd /opt/shibboleth-idp && \
@@ -73,6 +74,9 @@ COPY ./etc/httpd/conf.d /etc/httpd/conf.d
 COPY ./etc/pki/tls/ /etc/pki/tls/
 
 COPY ./etc/pki/tls/certs/formation.lab_CA.pem /etc/pki/ca-trust/source/anchors/formation.lab_CA.pem
+
+RUN update-ca-trust && \
+    keytool -trustcacerts -keystore /usr/lib/jvm/jre-${IDP_JAVA_VERSION}/lib/security/cacerts -storepass changeit -noprompt -importcert -file /etc/pki/tls/certs/formation.lab_CA.pem --alias "formation.lab"
 
 RUN echo "include /usr/share/nano/xml.nanorc" > /root/.nanorc && \
     ln -sf /usr/share/zoneinfo/$TZ /etc/localtime
