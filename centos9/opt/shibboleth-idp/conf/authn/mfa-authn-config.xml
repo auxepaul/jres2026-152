@@ -43,25 +43,27 @@
         <entry key="">
             <bean parent="shibboleth.authn.MFA.Transition" p:nextFlow="authn/Password" />
         </entry>
- 
-        <!-- second facteur: authentification avec Esup-Otp -->
+	<!-- second facteur, authentification par EsupOTP, si nécessaire -->
         <entry key="authn/Password">
-            <bean parent="shibboleth.authn.MFA.Transition" p:nextFlow="authn/EsupOtp" />
+            <bean parent="shibboleth.authn.MFA.Transition" p:nextFlowStrategy-ref="checkSecondFactor" />
         </entry>
     </util:map>
- 
-    <!-- Example script to see if second factor is required. -->
+
+    <!-- Authentification avec EsupOTP si et seulement si un second facteur est requis -->
     <bean id="checkSecondFactor" parent="shibboleth.ContextFunctions.Scripted" factory-method="inlineScript">
         <constructor-arg>
             <value>
             <![CDATA[
-                nextFlow = "authn/Password";
- 
                 // Check if second factor is necessary for request to be satisfied.
+                logger = Java.type("org.slf4j.LoggerFactory").getLogger("net.shibboleth.idp.authn");
                 authCtx = input.getSubcontext("net.shibboleth.idp.authn.context.AuthenticationContext");
                 mfaCtx = authCtx.getSubcontext("net.shibboleth.idp.authn.context.MultiFactorAuthenticationContext");
                 if (mfaCtx.isAcceptable()) {
+                    logger.info("Second factor not required");
                     nextFlow = null;
+                } else {
+                    logger.info("Second factor required");
+                    nextFlow = "authn/EsupOtp";
                 }
  
                 nextFlow;   // pass control to second factor or end with the first
