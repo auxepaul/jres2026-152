@@ -6,6 +6,7 @@ ARG IDP_TOMCAT_VERSION
 ARG IDP_VERSION
 ARG IDP_ENTITYID
 ARG IDP_SECRET_PASSWORD
+ARG ESUPOTPSHIBBOLETH_VERSION
 ARG STAGIAIRE_DOCKER_IMAGE_VERSION
 
 ENV TZ=Europe/Paris
@@ -63,6 +64,7 @@ RUN mkdir -p /tmp/shibboleth && cd /tmp/shibboleth && \
 
 # Setup IdP
 COPY ./opt/shibboleth-idp/conf /opt/shibboleth-idp/conf
+COPY ./opt/shibboleth-idp/plugins /opt/shibboleth-idp/plugins
 COPY ./opt/shibboleth-idp/edit-webapp /opt/shibboleth-idp/edit-webapp
 RUN chown -R tomcat:tomcat /opt/shibboleth-idp
 
@@ -77,6 +79,14 @@ COPY ./etc/pki/tls/certs/formation.lab_CA.pem /etc/pki/ca-trust/source/anchors/f
 
 RUN update-ca-trust && \
     keytool -trustcacerts -keystore /usr/lib/jvm/jre-${IDP_JAVA_VERSION}/lib/security/cacerts -storepass changeit -noprompt -importcert -file /etc/pki/tls/certs/formation.lab_CA.pem --alias "formation.lab"
+
+RUN /opt/shibboleth-idp/bin/plugin.sh --noPrompt --input /opt/shibboleth-idp/plugins/idp-plugin-esup-otp-${ESUPOTPSHIBBOLETH_VERSION}.tar.gz \
+        --truststore /opt/shibboleth-idp/plugins/truststore.asc --updateURL file:/opt/shibboleth-idp/plugins/versions.properties
+
+RUN curl https://shibboleth.net/downloads/PGP_KEYS -Lo /opt/shibboleth-idp/credentials/PGP_KEYS && \
+    /opt/shibboleth-idp/bin/plugin.sh --noPrompt --truststore /opt/shibboleth-idp/credentials/PGP_KEYS -I net.shibboleth.idp.plugin.nashorn
+
+RUN /opt/shibboleth-idp/bin/module.sh --enable idp.authn.MFA
 
 RUN echo "include /usr/share/nano/xml.nanorc" > /root/.nanorc && \
     ln -sf /usr/share/zoneinfo/$TZ /etc/localtime
